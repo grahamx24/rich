@@ -396,3 +396,34 @@ def test_recursive_exception() -> None:
             console.print_exception(show_locals=True)
 
     bar()
+
+
+@pytest.mark.skipif(
+    sys.version_info.minor < 11, reason="Not applicable before Python 3.11"
+)
+def test_traceback_invalid_instruction_index() -> None:
+    """Regression test for https://github.com/Textualize/rich/issues/3607
+
+    Test for edge case where instruction_index = -1
+
+    """
+    from types import SimpleNamespace
+    import rich.traceback
+
+    try:
+        1 / 0
+    except Exception as e:
+        fake_frame = SimpleNamespace(
+            f_lasti=-1,
+            f_code=(lambda: None).__code__,
+            f_locals={},
+        )
+        # temporarily replace the trace walkback with one that uses the mocked frame
+        original_walk_tb = rich.traceback.walk_tb
+        rich.traceback.walk_tb = lambda _: iter([(fake_frame, 1)])
+        try:
+            trace = rich.traceback.Traceback.extract(type(e), e, e.__traceback__)
+            assert len(trace.stacks[-1].frames) > 0
+            assert trace.stacks[-1].frames[-1].last_instruction is None
+        finally:
+            rich.traceback.walk_tb = original_walk_tb

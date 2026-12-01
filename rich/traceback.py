@@ -530,13 +530,19 @@ class Traceback:
                 last_instruction = None
                 if sys.version_info >= (3, 11):
                     instruction_index = frame_summary.f_lasti // 2
-                    instruction_position = next(
-                        islice(
-                            frame_summary.f_code.co_positions(),
-                            instruction_index,
-                            instruction_index + 1,
+                    instruction_position: tuple[
+                        int | None, int | None, int | None, int | None
+                    ]
+                    instruction_position = (None, None, None, None)
+                    if instruction_index >= 0:
+                        instruction_position = next(
+                            islice(
+                                frame_summary.f_code.co_positions(),
+                                instruction_index,
+                                instruction_index + 1,
+                            ),
+                            instruction_position,
                         )
-                    )
                     (
                         start_line,
                         end_line,
